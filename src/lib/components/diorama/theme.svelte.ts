@@ -1,5 +1,5 @@
 import { getContext, setContext } from 'svelte';
-import type { SectionId } from './sections';
+import type { RoomId, SectionId } from './sections';
 
 /** Reads a `--color-*` RGB triplet token from app.postcss as a CSS colour string. */
 function token(name: string, fallback: string) {
@@ -83,6 +83,9 @@ export type DioramaContext = {
 	/** The ceiling light, flipped by the wall switch or the header button. */
 	readonly lightOn: boolean;
 	toggleLight: () => void;
+	/** The room the camera is in. */
+	readonly room: RoomId;
+	goRoom: (room: RoomId) => void;
 	select: (id: SectionId) => void;
 	close: () => void;
 };

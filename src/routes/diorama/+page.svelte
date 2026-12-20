@@ -2,7 +2,7 @@
 	import type { Component } from 'svelte';
 	import InfoPanel from '$lib/components/diorama/InfoPanel.svelte';
 	import SectionContent from '$lib/components/diorama/SectionContent.svelte';
-	import { availableSections, type SectionId } from '$lib/components/diorama/sections';
+	import { availableSections, type RoomId, type SectionId } from '$lib/components/diorama/sections';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let { data }: { data: any } = $props();
@@ -60,7 +60,18 @@
 	// The room's ceiling light; the wall switch in the scene and the header button both flip it
 	let lightOn = $state(true);
 
-	const toggle = (id: SectionId) => (active = active === id ? null : id);
+	// Which room the camera is in. Every section lives in the desk room, so opening one goes back there.
+	let room = $state<RoomId>('desk');
+	const goRoom = (next: RoomId) => {
+		room = next;
+		active = null;
+	};
+	const select = (id: SectionId) => {
+		room = 'desk';
+		active = id;
+	};
+
+	const toggle = (id: SectionId) => (active === id ? (active = null) : select(id));
 </script>
 
 <svelte:head>
@@ -101,9 +112,11 @@
 					{active}
 					{reducedMotion}
 					{lightOn}
-					onselect={(id: SectionId) => (active = id)}
+					{room}
+					onselect={select}
 					onclose={() => (active = null)}
 					ontogglelight={() => (lightOn = !lightOn)}
+					onroom={goRoom}
 				/>
 			{:else}
 				<div class="flex h-full items-center justify-center">
@@ -127,11 +140,23 @@
 				class="chip pointer-events-auto ml-1 !bg-white/85 backdrop-blur hover:!bg-primary-500 dark:!bg-surface-900/85"
 				>Light: {lightOn ? 'on' : 'off'}</button
 			>
+			<button
+				type="button"
+				onclick={() => goRoom(room === 'desk' ? 'family' : 'desk')}
+				class="chip pointer-events-auto ml-1 !bg-white/85 backdrop-blur hover:!bg-primary-500 dark:!bg-surface-900/85"
+				>{room === 'desk' ? 'Family room →' : '← Desk'}</button
+			>
 			<div class="mt-3 w-fit rounded-xl bg-white/75 px-3 py-2 backdrop-blur dark:bg-surface-900/75">
 				<h1 class="text-lg font-bold sm:text-xl">
-					<span class="gradient-heading">{profile?.firstName || 'My'}'s desk</span>
+					<span class="gradient-heading"
+						>{profile?.firstName || 'My'}'s {room === 'desk' ? 'desk' : 'family'}</span
+					>
 				</h1>
-				<p class="text-xs opacity-70">Drag to look around. Pick an object to open it.</p>
+				<p class="text-xs opacity-70">
+					{room === 'desk'
+						? 'Drag to look around. Pick an object to open it.'
+						: 'My wife, daughter and son. Pick the door to go back.'}
+				</p>
 			</div>
 		</header>
 

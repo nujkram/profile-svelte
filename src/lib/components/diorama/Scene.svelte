@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Canvas } from '@threlte/core';
 	import { NeutralToneMapping, PCFShadowMap } from 'three';
-	import type { Profile, Section, SectionId } from './sections';
+	import type { Profile, RoomId, Section, SectionId } from './sections';
 	import World from './scene/World.svelte';
 
 	let {
@@ -10,18 +10,22 @@
 		active,
 		reducedMotion,
 		lightOn,
+		room,
 		onselect,
 		onclose,
-		ontogglelight
+		ontogglelight,
+		onroom
 	}: {
 		profile: Profile;
 		sections: Section[];
 		active: SectionId | null;
 		reducedMotion: boolean;
 		lightOn: boolean;
+		room: RoomId;
 		onselect: (id: SectionId) => void;
 		onclose: () => void;
 		ontogglelight: () => void;
+		onroom: (room: RoomId) => void;
 	} = $props();
 </script>
 
@@ -32,8 +36,10 @@
 		{active}
 		{reducedMotion}
 		{lightOn}
+		{room}
 		{onselect}
 		{onclose}
 		{ontogglelight}
+		{onroom}
 	/>
 </Canvas>

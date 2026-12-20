@@ -60,6 +60,11 @@ const ALL: Section[] = [
 ];
 
 /** Whole-room view. */
+/** The diorama has two rooms: the desk room, and the family's living room beside it. */
+export type RoomId = 'desk' | 'family';
+/** Where the family room stands: beside the desk room as the camera sees it, so neither hides the other. */
+export const FAMILY_ROOM: Vec3 = [8.5, 0, -8.5];
+
 export const HOME = { target: [0, 1.5, 0] as Vec3, offset: [10.4, 7.6, 10.4] as Vec3 };
 
 /** Sections that have something to show, in the same order as the home page. */

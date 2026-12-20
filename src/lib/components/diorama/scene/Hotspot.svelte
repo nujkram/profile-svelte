@@ -7,6 +7,7 @@
 
 	let {
 		id,
+		onpick,
 		position = [0, 0, 0],
 		rotation = [0, 0, 0],
 		label,
@@ -14,7 +15,10 @@
 		grow = true,
 		children
 	}: {
-		id: SectionId;
+		/** The section this object opens. */
+		id?: SectionId;
+		/** For objects that do something other than open a section. */
+		onpick?: () => void;
 		position?: Vec3;
 		rotation?: Vec3;
 		/** Omit for a second object that belongs to an already-labelled section. */
@@ -30,7 +34,7 @@
 	const { dom } = useThrelte();
 
 	let hovered = $state(false);
-	const lit = $derived(hovered || d.active === id);
+	const lit = $derived(hovered || (!!id && d.active === id));
 
 	const setHover = (value: boolean) => {
 		hovered = value;
@@ -50,7 +54,8 @@
 	scale={hovered && grow ? 1.05 : 1}
 	onclick={(event: { stopPropagation: () => void }) => {
 		event.stopPropagation();
-		d.select(id);
+		if (id) d.select(id);
+		onpick?.();
 	}}
 	onpointermissed={() => d.close()}
 	onpointerenter={() => setHover(true)}

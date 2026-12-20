@@ -4,13 +4,22 @@
 	import { gsap } from 'gsap';
 	import type { DirectionalLight, PerspectiveCamera } from 'three';
 	import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
-	import { HOME, type Profile, type Section, type SectionId } from '../sections';
+	import {
+		FAMILY_ROOM,
+		HOME,
+		type Profile,
+		type RoomId,
+		type Section,
+		type SectionId
+	} from '../sections';
 	import { buildPalette, setDiorama, watchDarkMode } from '../theme.svelte';
 	import Bookshelf from './Bookshelf.svelte';
 	import CeilingLight from './CeilingLight.svelte';
 	import ContactTable from './ContactTable.svelte';
 	import Corkboard from './Corkboard.svelte';
 	import Desk from './Desk.svelte';
+	import Door from './Door.svelte';
+	import FamilyRoom from './FamilyRoom.svelte';
 	import Figure from './Figure.svelte';
 	import LightSwitch from './LightSwitch.svelte';
 	import Monitor from './Monitor.svelte';
@@ -25,18 +34,22 @@
 		active,
 		reducedMotion,
 		lightOn,
+		room,
 		onselect,
 		onclose,
-		ontogglelight
+		ontogglelight,
+		onroom
 	}: {
 		profile: Profile;
 		sections: Section[];
 		active: SectionId | null;
 		reducedMotion: boolean;
 		lightOn: boolean;
+		room: RoomId;
 		onselect: (id: SectionId) => void;
 		onclose: () => void;
 		ontogglelight: () => void;
+		onroom: (room: RoomId) => void;
 	} = $props();
 
 	interactivity();
@@ -64,6 +77,10 @@
 			return lightOn;
 		},
 		toggleLight: () => ontogglelight(),
+		get room() {
+			return room;
+		},
+		goRoom: (next) => onroom(next),
 		select: (id) => onselect(id),
 		close: () => {
 			if (!stage.holdPanel) onclose();
@@ -98,6 +115,11 @@
 		// Section offsets are authored for a wide view; back off a little so the object has context.
 		const k = section ? 1.45 * Math.min(fit, 1.5) : fit;
 		let [x, y, z] = target;
+		if (!section && room === 'family') {
+			// The same home view, slid across to the room next door
+			x += FAMILY_ROOM[0];
+			z += FAMILY_ROOM[2];
+		}
 		if (section && compact) {
 			// The panel is a bottom sheet: aim a quarter of the view lower to lift the object
 			// into the clear upper half.
@@ -144,14 +166,15 @@
 
 	const setupShadow = (light: DirectionalLight) => {
 		const shadowCamera = light.shadow.camera;
-		shadowCamera.left = -8;
-		shadowCamera.right = 8;
-		shadowCamera.top = 8;
-		shadowCamera.bottom = -8;
+		// Wide enough to cover both rooms
+		shadowCamera.left = -19;
+		shadowCamera.right = 19;
+		shadowCamera.top = 19;
+		shadowCamera.bottom = -19;
 		shadowCamera.near = 1;
-		shadowCamera.far = 40;
+		shadowCamera.far = 60;
 		shadowCamera.updateProjectionMatrix();
-		light.shadow.mapSize.set(2048, 2048);
+		light.shadow.mapSize.set(4096, 4096);
 		light.shadow.bias = -0.0004;
 		light.shadow.normalBias = 0.03;
 	};
@@ -200,3 +223,11 @@
 	<Corkboard count={profile?.testimonials?.length ?? 0} />
 {/if}
 <ContactTable />
+
+<Door
+	to="family"
+	label="Family room →"
+	position={[3.75, 0, -1.3]}
+	rotation={[0, -Math.PI / 2, 0]}
+/>
+<FamilyRoom />
