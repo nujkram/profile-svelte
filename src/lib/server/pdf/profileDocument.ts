@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { visibleExperiences } from '$lib/server/profile';
 
 export type ProfileDocumentType = 'resume' | 'cv';
 
@@ -242,7 +243,7 @@ const factsSection = (doc: Doc, profile: any) => {
 };
 
 const experienceSection = (doc: Doc, profile: any) => {
-	const experiences = [...(profile?.experiences ?? [])].reverse(); // stored oldest-first; show most recent first
+	const experiences = visibleExperiences(profile?.experiences).reverse(); // stored oldest-first; show most recent first
 	if (!experiences.length) return;
 
 	sectionTitle(doc, 'Work Experience');

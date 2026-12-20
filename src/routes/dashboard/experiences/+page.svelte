@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { toast } from '$lib/components/ui';
+	import { toast, Toggle } from '$lib/components/ui';
 
 	let { data }: { data: any } = $props();
 	// svelte-ignore state_referenced_locally -- intentional initial copy; load() reruns remount this page
@@ -14,6 +14,8 @@
 		company: string;
 		location: string;
 		delegation: string;
+		/** Shown on the public profile, diorama and PDFs. Stored inverted as `hidden`. */
+		visible: boolean;
 	};
 
 	let experiences: Experience[] = $state(
@@ -22,7 +24,8 @@
 			date: exp.date || '',
 			company: exp.company || '',
 			location: exp.location || '',
-			delegation: exp.delegation || ''
+			delegation: exp.delegation || '',
+			visible: !exp.hidden
 		}))
 	);
 
@@ -31,7 +34,7 @@
 	const addExperience = () => {
 		experiences = [
 			...experiences,
-			{ title: '', date: '', company: '', location: '', delegation: '' }
+			{ title: '', date: '', company: '', location: '', delegation: '', visible: true }
 		];
 	};
 
@@ -48,7 +51,9 @@
 	};
 
 	const handleSave = async () => {
-		const cart = experiences.filter((exp) => exp.title.trim());
+		const cart = experiences
+			.filter((exp) => exp.title.trim())
+			.map(({ visible, ...exp }) => ({ ...exp, hidden: !visible }));
 
 		isSaving = true;
 		try {
@@ -95,8 +100,20 @@
 			{#each experiences as exp, i}
 				<div class="card p-5">
 					<div class="flex items-center justify-between mb-3">
-						<span class="badge badge-soft-primary">#{i + 1}</span>
-						<div class="flex gap-1">
+						<div class="flex items-center gap-2">
+							<span class="badge badge-soft-primary">#{i + 1}</span>
+							{#if !exp.visible}
+								<span class="text-xs opacity-60">Hidden from your public profile</span>
+							{/if}
+						</div>
+						<div class="flex items-center gap-1">
+							<span class="text-sm opacity-70 mr-1">{exp.visible ? 'Shown' : 'Hidden'}</span>
+							<span class="mr-2 inline-flex">
+								<Toggle
+									bind:checked={exp.visible}
+									label="Show {exp.title || `experience #${i + 1}`} on public profile"
+								/>
+							</span>
 							<button
 								type="button"
 								class="btn-icon btn-icon-sm btn-icon-ghost"
@@ -120,7 +137,11 @@
 						</div>
 					</div>
 
-					<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					<div
+						class="grid grid-cols-1 md:grid-cols-2 gap-4 transition-opacity {exp.visible
+							? ''
+							: 'opacity-50'}"
+					>
 						<label class="label">
 							<span class="text-sm opacity-70">Job Title</span>
 							<input
