@@ -1,6 +1,7 @@
 import { id } from '$lib/common/utils';
 import clientPromise from '$lib/server/mongo';
 import { isStaleWrite, staleWriteResponse } from '$lib/server/concurrency';
+import { cleanFocus } from '$lib/common/resumeFocus';
 
 /** @type {import('./$types').RequestHandler} */
 export const POST = async ({ request, locals }: any) => {
@@ -16,7 +17,7 @@ export const POST = async ({ request, locals }: any) => {
 		$set: {
 			updatedAt: new Date(),
 			updatedBy: locals.user._id,
-			portfolio: data.cart
+			portfolio: (data.cart ?? []).map((item: any) => ({ ...item, focus: cleanFocus(item?.focus) }))
 		}
 	};
 

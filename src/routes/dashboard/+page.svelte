@@ -14,11 +14,16 @@
 	import { CREDENTIAL_SECTIONS } from '$lib/common/credentials';
 	import { Dropdown } from '$lib/components/ui';
 
+	import { RESUME_FOCUSES } from '$lib/common/resumeFocus';
+
+	// A résumé can be tailored to a position; the CV always lists everything.
 	const downloads = [
-		{ label: 'Résumé — PDF', href: '/api/pdf/resume' },
-		{ label: 'Résumé — Word', href: '/api/docx/resume' },
-		{ label: 'CV — PDF', href: '/api/pdf/cv' },
-		{ label: 'CV — Word', href: '/api/docx/cv' }
+		...RESUME_FOCUSES.map((focus) => ({
+			label: `Résumé — ${focus.label}`,
+			path: `resume?focus=${focus.key}`
+		})),
+		{ label: 'Résumé — General', path: 'resume' },
+		{ label: 'CV — Full record', path: 'cv' }
 	];
 
 	let { data }: { data: any } = $props();
@@ -197,12 +202,25 @@
 				{/snippet}
 				{#snippet children({ close })}
 					{#each downloads as item}
-						<a
-							href={item.href}
-							download
-							class="btn btn-ghost w-full justify-start whitespace-nowrap"
-							onclick={close}>{item.label}</a
-						>
+						<div class="flex items-center justify-between gap-4 px-2 py-1">
+							<span class="whitespace-nowrap text-sm">{item.label}</span>
+							<span class="flex gap-1">
+								<a
+									href="/api/pdf/{item.path}"
+									download
+									class="btn btn-ghost !px-2 !py-1 text-xs"
+									aria-label="{item.label}, PDF"
+									onclick={close}>PDF</a
+								>
+								<a
+									href="/api/docx/{item.path}"
+									download
+									class="btn btn-ghost !px-2 !py-1 text-xs"
+									aria-label="{item.label}, Word"
+									onclick={close}>Word</a
+								>
+							</span>
+						</div>
 					{/each}
 				{/snippet}
 			</Dropdown>

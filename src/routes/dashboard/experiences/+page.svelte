@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { toast, Toggle } from '$lib/components/ui';
+	import { FocusPicker, toast, Toggle } from '$lib/components/ui';
 
 	let { data }: { data: any } = $props();
 	// svelte-ignore state_referenced_locally -- intentional initial copy; load() reruns remount this page
@@ -16,6 +16,8 @@
 		delegation: string;
 		/** Shown on the public profile, diorama and PDFs. Stored inverted as `hidden`. */
 		visible: boolean;
+		/** Résumé positions this role suits; empty means every résumé. */
+		focus: string[];
 	};
 
 	let experiences: Experience[] = $state(
@@ -25,7 +27,8 @@
 			company: exp.company || '',
 			location: exp.location || '',
 			delegation: exp.delegation || '',
-			visible: !exp.hidden
+			visible: !exp.hidden,
+			focus: exp.focus || []
 		}))
 	);
 
@@ -34,7 +37,7 @@
 	const addExperience = () => {
 		experiences = [
 			...experiences,
-			{ title: '', date: '', company: '', location: '', delegation: '', visible: true }
+			{ title: '', date: '', company: '', location: '', delegation: '', visible: true, focus: [] }
 		];
 	};
 
@@ -187,6 +190,9 @@
 								bind:value={exp.delegation}
 							></textarea>
 						</label>
+						<div class="md:col-span-2">
+							<FocusPicker bind:value={exp.focus} />
+						</div>
 					</div>
 				</div>
 			{/each}

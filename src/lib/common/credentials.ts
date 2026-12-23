@@ -7,6 +7,8 @@
  * adding here.
  */
 
+import { cleanFocus } from './resumeFocus';
+
 export type CredentialField = {
 	key: string;
 	label: string;
@@ -23,7 +25,8 @@ export type CredentialSection = {
 	fields: readonly CredentialField[];
 };
 
-export type CredentialItem = Record<string, string>;
+/** Field values keyed by field name, plus optional résumé position tags. */
+export type CredentialItem = Record<string, string> & { focus?: string[] };
 
 export const INSTRUCTION_ROLES = ['Trainer', 'Resource Speaker', 'Panelist / Evaluator / Judge'];
 
@@ -94,23 +97,29 @@ export const CREDENTIAL_SECTIONS: readonly CredentialSection[] = [
 ];
 
 export const blankItem = (section: CredentialSection): CredentialItem =>
-	Object.fromEntries(
-		section.fields.map((field) => [field.key, field.options ? field.options[0] : ''])
-	);
+	Object.assign(
+		Object.fromEntries(
+			section.fields.map((field) => [field.key, field.options ? field.options[0] : ''])
+		),
+		{ focus: [] as string[] }
+	) as CredentialItem;
 
-/** Keep only known string fields, trimmed, and drop entries without a title. */
+/** Keep only known string fields (trimmed) and position tags; drop entries without a title. */
 export const cleanItems = (section: CredentialSection, items: unknown): CredentialItem[] =>
 	(Array.isArray(items) ? items : [])
-		.map((item) =>
-			Object.fromEntries(
+		.map((item): CredentialItem => {
+			const cleaned: CredentialItem = Object.fromEntries(
 				section.fields.map((field) => [
 					field.key,
-					String((item as CredentialItem)?.[field.key] ?? '')
+					String(item?.[field.key] ?? '')
 						.trim()
 						.slice(0, 1000)
 				])
-			)
-		)
+			);
+			const focus = cleanFocus(item?.focus);
+			if (focus.length) cleaned.focus = focus;
+			return cleaned;
+		})
 		.filter((item) => item.title);
 
 /** Group instructional entries by role, in the fixed role order, skipping empty roles. */

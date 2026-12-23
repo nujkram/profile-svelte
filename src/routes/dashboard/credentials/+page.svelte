@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { toast } from '$lib/components/ui';
+	import { FocusPicker, toast } from '$lib/components/ui';
 	import {
 		CREDENTIAL_SECTIONS,
 		blankItem,
@@ -19,7 +19,8 @@
 				section.key,
 				(profile?.[section.key] || []).map((item: CredentialItem) => ({
 					...blankItem(section),
-					...item
+					...item,
+					focus: item.focus ?? []
 				}))
 			])
 		)
@@ -164,6 +165,10 @@
 								{/if}
 							</label>
 						{/each}
+					</div>
+
+					<div class="mt-4">
+						<FocusPicker bind:value={item.focus} />
 					</div>
 				</div>
 			{/each}

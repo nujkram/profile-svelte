@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { toast } from '$lib/components/ui';
+	import { FocusPicker, toast } from '$lib/components/ui';
 
 	let { data }: { data: any } = $props();
 	// svelte-ignore state_referenced_locally -- intentional initial copy; load() reruns remount this page
@@ -14,6 +14,8 @@
 		tech: string;
 		link: string;
 		repo: string;
+		/** Résumé positions this project suits; empty means every résumé. */
+		focus: string[];
 	};
 
 	let projects: Project[] = $state(
@@ -22,14 +24,18 @@
 			description: project.description || '',
 			tech: project.tech || '',
 			link: project.link || '',
-			repo: project.repo || ''
+			repo: project.repo || '',
+			focus: project.focus || []
 		}))
 	);
 
 	let isSaving = $state(false);
 
 	const addProject = () => {
-		projects = [...projects, { title: '', description: '', tech: '', link: '', repo: '' }];
+		projects = [
+			...projects,
+			{ title: '', description: '', tech: '', link: '', repo: '', focus: [] }
+		];
 	};
 
 	const removeProject = (index: number) => {
@@ -51,7 +57,8 @@
 				description: project.description.trim(),
 				tech: project.tech.trim(),
 				link: project.link.trim(),
-				repo: project.repo.trim()
+				repo: project.repo.trim(),
+				focus: project.focus
 			}))
 			.filter((project) => project.title);
 
@@ -173,6 +180,9 @@
 								bind:value={project.repo}
 							/>
 						</label>
+						<div class="md:col-span-2">
+							<FocusPicker bind:value={project.focus} />
+						</div>
 					</div>
 				</div>
 			{/each}

@@ -1,6 +1,10 @@
 import PDFDocument from 'pdfkit';
 import { visibleExperiences } from '$lib/server/profile';
 import { groupByRole, type CredentialItem } from '$lib/common/credentials';
+import { focusProfile } from '$lib/common/resumeFocus';
+
+/** `focus` tailors a résumé to one position; it has no effect on a CV. */
+export type ProfileDocumentOptions = { focus?: string };
 
 export type ProfileDocumentType = 'resume' | 'cv';
 
@@ -483,9 +487,20 @@ const footer = (doc: Doc, profile: any, type: ProfileDocumentType) => {
  * - `cv`: comprehensive — adds personal details, expertise, career highlights,
  *   projects, education descriptions, instructional experience, seminars and
  *   trainings, and testimonials as references.
+ *
+ * A résumé given `options.focus` is tailored to that position: it keeps only
+ * the entries tagged for it (plus untagged ones) and, since the lists are
+ * already narrowed, also shows projects, instructional experience and trainings.
  */
-export const generateProfileDocument = (profile: any, type: ProfileDocumentType): Promise<Buffer> =>
+export const generateProfileDocument = (
+	source: any,
+	type: ProfileDocumentType,
+	options: ProfileDocumentOptions = {}
+): Promise<Buffer> =>
 	new Promise((resolve, reject) => {
+		const focused = type === 'resume' && Boolean(options.focus);
+		const profile = focused ? focusProfile(source, options.focus!) : source;
+
 		const doc = new PDFDocument({
 			size: 'A4',
 			margins: { top: MARGIN, bottom: MARGIN + 16, left: MARGIN, right: MARGIN },
@@ -514,16 +529,17 @@ export const generateProfileDocument = (profile: any, type: ProfileDocumentType)
 		skillsSection(doc, profile);
 		experienceSection(doc, profile);
 
-		if (type === 'cv') projectsSection(doc, profile);
+		if (type === 'cv' || focused) projectsSection(doc, profile);
 
 		educationSection(doc, profile, type);
 		recognitionSections(doc, profile);
 
-		if (type === 'cv') {
+		if (type === 'cv' || focused) {
 			instructionSection(doc, profile);
 			trainingsSection(doc, profile);
-			referencesSection(doc, profile);
 		}
+
+		if (type === 'cv') referencesSection(doc, profile);
 
 		footer(doc, profile, type);
 		doc.end();

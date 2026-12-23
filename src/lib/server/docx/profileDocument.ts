@@ -11,7 +11,8 @@ import {
 } from 'docx';
 import { visibleExperiences } from '$lib/server/profile';
 import { groupByRole, type CredentialItem } from '$lib/common/credentials';
-import type { ProfileDocumentType } from '$lib/server/pdf/profileDocument';
+import { focusProfile } from '$lib/common/resumeFocus';
+import type { ProfileDocumentOptions, ProfileDocumentType } from '$lib/server/pdf/profileDocument';
 
 // Same palette as the PDF (hex without the leading #, as Word expects).
 const INK = '1F2937';
@@ -416,10 +417,17 @@ const footer = (profile: any, type: ProfileDocumentType) =>
  *   projects, education descriptions, instructional experience, seminars and
  *   trainings, and testimonials as references.
  *
- * Unlike the PDF it carries no profile photo.
+ * A résumé given `options.focus` is tailored to that position, exactly as in
+ * the PDF. Unlike the PDF it carries no profile photo.
  */
-export const generateProfileDocx = (profile: any, type: ProfileDocumentType): Promise<Buffer> => {
+export const generateProfileDocx = (
+	source: any,
+	type: ProfileDocumentType,
+	options: ProfileDocumentOptions = {}
+): Promise<Buffer> => {
 	const cv = type === 'cv';
+	const focused = !cv && Boolean(options.focus);
+	const profile = focused ? focusProfile(source, options.focus!) : source;
 	const title = `${fullNameOf(profile)} — ${cv ? 'Curriculum Vitae' : 'Résumé'}`;
 
 	const doc = new Document({
@@ -441,16 +449,11 @@ export const generateProfileDocx = (profile: any, type: ProfileDocumentType): Pr
 					...(cv ? [...personalDetailsSection(profile), ...factsSection(profile)] : []),
 					...skillsSection(profile),
 					...experienceSection(profile),
-					...(cv ? projectsSection(profile) : []),
+					...(cv || focused ? projectsSection(profile) : []),
 					...educationSection(profile, type),
 					...recognitionSections(profile),
-					...(cv
-						? [
-								...instructionSection(profile),
-								...trainingsSection(profile),
-								...referencesSection(profile)
-							]
-						: [])
+					...(cv || focused ? [...instructionSection(profile), ...trainingsSection(profile)] : []),
+					...(cv ? referencesSection(profile) : [])
 				]
 			}
 		]
