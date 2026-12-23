@@ -12,6 +12,14 @@
 	} from '$lib/components/icons';
 
 	import { CREDENTIAL_SECTIONS } from '$lib/common/credentials';
+	import { Dropdown } from '$lib/components/ui';
+
+	const downloads = [
+		{ label: 'Résumé — PDF', href: '/api/pdf/resume' },
+		{ label: 'Résumé — Word', href: '/api/docx/resume' },
+		{ label: 'CV — PDF', href: '/api/pdf/cv' },
+		{ label: 'CV — Word', href: '/api/docx/cv' }
+	];
 
 	let { data }: { data: any } = $props();
 	// svelte-ignore state_referenced_locally -- intentional initial copy; load() reruns remount this page
@@ -174,8 +182,30 @@
 			{:else}
 				<span class="badge badge-soft-error">Not available</span>
 			{/if}
-			<a href="/api/pdf/resume" download class="btn btn-ghost">Download Résumé</a>
-			<a href="/api/pdf/cv" download class="btn btn-ghost">Download CV</a>
+			<Dropdown>
+				{#snippet trigger({ open, toggle })}
+					<button
+						type="button"
+						class="btn btn-ghost"
+						aria-expanded={open}
+						aria-haspopup="menu"
+						onclick={toggle}
+					>
+						Download
+						<span class="text-xs opacity-60">▾</span>
+					</button>
+				{/snippet}
+				{#snippet children({ close })}
+					{#each downloads as item}
+						<a
+							href={item.href}
+							download
+							class="btn btn-ghost w-full justify-start whitespace-nowrap"
+							onclick={close}>{item.label}</a
+						>
+					{/each}
+				{/snippet}
+			</Dropdown>
 			<a href="/" class="btn btn-primary">View Public Profile</a>
 		</div>
 	</header>
