@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {
+		Award,
 		Briefcase,
 		Envelope,
 		People,
@@ -9,6 +10,8 @@
 		Computer,
 		Share
 	} from '$lib/components/icons';
+
+	import { CREDENTIAL_SECTIONS } from '$lib/common/credentials';
 
 	let { data }: { data: any } = $props();
 	// svelte-ignore state_referenced_locally -- intentional initial copy; load() reruns remount this page
@@ -31,6 +34,15 @@
 			value: profile?.portfolio?.length || 0,
 			href: '/dashboard/portfolio',
 			icon: Briefcase
+		},
+		{
+			label: 'Credentials',
+			value: CREDENTIAL_SECTIONS.reduce(
+				(total, section) => total + (profile?.[section.key]?.length || 0),
+				0
+			),
+			href: '/dashboard/credentials',
+			icon: Award
 		},
 		{
 			label: 'Testimonials',
