@@ -3,6 +3,7 @@
 	import { toast } from '$lib/components/ui';
 	import { trackEvent } from '$lib/utils/analytics';
 	import { Archive, Computer, People } from '$lib/components/icons';
+	import { groupByRole } from '$lib/common/credentials';
 
 	let { data }: { data: any } = $props();
 	// svelte-ignore state_referenced_locally -- intentional initial copy; load() reruns remount this page
@@ -55,6 +56,24 @@
 			.split(',')
 			.map((item) => item.trim())
 			.filter(Boolean);
+
+	// Credentials: awards, publications and affiliations share one section.
+	const hasRecognition = Boolean(
+		profile?.awards?.length || profile?.publications?.length || profile?.affiliations?.length
+	);
+	const instructionGroups = groupByRole(profile?.instruction);
+	const navSections = [
+		'About',
+		'Experience',
+		...(profile?.portfolio?.length ? ['Projects'] : []),
+		'Education',
+		'Skills',
+		...(hasRecognition ? ['Recognition'] : []),
+		...(instructionGroups.length ? ['Speaking'] : []),
+		...(profile?.trainings?.length ? ['Trainings'] : []),
+		...(profile?.testimonials?.length ? ['Testimonials'] : []),
+		'Contact'
+	];
 
 	let heroImage = $state<HTMLImageElement>();
 	let aboutSection = $state<HTMLElement>();
@@ -287,6 +306,17 @@
 					ease: 'power2.out'
 				});
 
+				// Credential sections - each reveals as it scrolls in
+				gsap.utils.toArray<HTMLElement>('.credential-section').forEach((section) => {
+					gsap.from(section, {
+						scrollTrigger: { trigger: section, start: 'top 85%' },
+						y: 30,
+						opacity: 0,
+						duration: 0.6,
+						ease: 'power3.out'
+					});
+				});
+
 				// Testimonials - staggered scroll reveal
 				if (testimonialsSection) {
 					gsap.from('.testimonial-card', {
@@ -334,6 +364,23 @@
 
 	{@html jsonLdTag}
 </svelte:head>
+
+{#snippet entryList(items: Record<string, string>[])}
+	<ul class="divide-y divide-surface-500/20">
+		{#each items as item}
+			<li class="py-3 first:pt-0 last:pb-0 md:flex md:items-baseline md:justify-between md:gap-6">
+				<div>
+					<p class="font-semibold">{item.title}</p>
+					{#if item.details}<p class="text-sm opacity-80">{item.details}</p>{/if}
+					{#if item.venue}<p class="text-sm italic opacity-60">{item.venue}</p>{/if}
+				</div>
+				{#if item.date}
+					<p class="text-sm opacity-60 md:shrink-0 md:text-right">{item.date}</p>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
 
 <div class="max-w-5xl mx-auto">
 	<!-- Hero Section -->
@@ -419,7 +466,7 @@
 			</div>
 
 			<nav class="hero-nav flex flex-wrap gap-2 justify-center mt-4">
-				{#each ['About', 'Experience', ...(profile?.portfolio?.length ? ['Projects'] : []), 'Education', 'Skills', ...(profile?.testimonials?.length ? ['Testimonials'] : []), 'Contact'] as section}
+				{#each navSections as section}
 					<a href="#{section.toLowerCase()}" class="chip">{section}</a>
 				{/each}
 				<a
@@ -612,6 +659,109 @@
 			</div>
 		</section>
 	</div>
+
+	<!-- Recognition: awards, publications, affiliations -->
+	{#if hasRecognition}
+		<section id="recognition" class="credential-section card p-6 mb-8">
+			<h2 class="h2 gradient-heading mb-6">Recognition</h2>
+
+			<div class="space-y-6">
+				{#if profile?.awards?.length}
+					<div>
+						<h3 class="h4 mb-3">Awards</h3>
+						<ul class="space-y-3">
+							{#each profile.awards as award}
+								<li class="card card-ghost p-4">
+									<div class="flex flex-wrap items-baseline gap-2">
+										<p class="font-bold text-primary-500 dark:text-primary-400">{award.title}</p>
+										{#if award.date}<span class="badge badge-soft-surface">{award.date}</span>{/if}
+									</div>
+									{#if award.details}<p class="text-sm opacity-80 mt-1">{award.details}</p>{/if}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+
+				{#if profile?.publications?.length}
+					<div>
+						<h3 class="h4 mb-3">Research Publications</h3>
+						<ul class="space-y-3">
+							{#each profile.publications as publication}
+								<li class="card card-ghost p-4">
+									<div class="flex flex-wrap items-baseline gap-2">
+										<p class="font-bold text-primary-500 dark:text-primary-400">
+											{publication.title}
+										</p>
+										{#if publication.date}<span class="badge badge-soft-surface"
+												>{publication.date}</span
+											>{/if}
+									</div>
+									{#if publication.details}<p class="text-sm opacity-80 mt-1">
+											{publication.details}
+										</p>{/if}
+									{#if publication.link}
+										<a
+											href={externalUrl(publication.link)}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="anchor text-sm"
+											onclick={() => trackEvent('publication')}>Read ↗</a
+										>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+
+				{#if profile?.affiliations?.length}
+					<div>
+						<h3 class="h4 mb-3">Affiliations</h3>
+						<ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+							{#each profile.affiliations as affiliation}
+								<li class="card card-ghost p-4">
+									<p class="font-bold">{affiliation.title}</p>
+									{#if affiliation.organization}
+										<p class="text-sm italic text-primary-500 dark:text-primary-400">
+											{affiliation.organization}
+										</p>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			</div>
+		</section>
+	{/if}
+
+	<!-- Speaking & Instruction -->
+	{#if instructionGroups.length}
+		<section id="speaking" class="credential-section card p-6 mb-8">
+			<h2 class="h2 gradient-heading mb-6">Speaking &amp; Instruction</h2>
+
+			<div class="space-y-6">
+				{#each instructionGroups as group}
+					<div>
+						<h3 class="h4 mb-3">
+							{group.role}
+							<span class="text-sm font-normal opacity-60">({group.items.length})</span>
+						</h3>
+						{@render entryList(group.items)}
+					</div>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
+	<!-- Seminars & Trainings -->
+	{#if profile?.trainings?.length}
+		<section id="trainings" class="credential-section card p-6 mb-8">
+			<h2 class="h2 gradient-heading mb-6">Seminars &amp; Trainings</h2>
+			{@render entryList(profile.trainings)}
+		</section>
+	{/if}
 
 	<!-- Testimonials Section -->
 	{#if profile?.testimonials?.length}

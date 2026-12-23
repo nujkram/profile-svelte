@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import { visibleExperiences } from '$lib/server/profile';
+import { groupByRole, type CredentialItem } from '$lib/common/credentials';
 
 export type ProfileDocumentType = 'resume' | 'cv';
 
@@ -38,8 +39,7 @@ const sectionTitle = (doc: Doc, label: string) => {
 };
 
 /** Draw a heading with a right-aligned date on the same line, handling wrapping. */
-const headingWithDate = (doc: Doc, heading: string, date: string) => {
-	const dateWidth = 110;
+const headingWithDate = (doc: Doc, heading: string, date: string, dateWidth = 110) => {
 	const y = doc.y;
 	doc
 		.font('Helvetica-Bold')
@@ -378,6 +378,80 @@ const referencesSection = (doc: Doc, profile: any) => {
 	});
 };
 
+/** One credential entry: bold title with a right-aligned date, then muted detail lines. */
+const credentialEntry = (doc: Doc, item: CredentialItem, lines: Array<string | undefined>) => {
+	ensureSpace(doc, 44);
+	// Date ranges here run long ("November 16, 2015 – February 27, 2016").
+	headingWithDate(doc, item?.title || 'Untitled', item?.date || '', 190);
+	lines.filter(Boolean).forEach((line) => {
+		doc
+			.font('Helvetica')
+			.fontSize(9.5)
+			.fillColor(MUTED)
+			.text(String(line), MARGIN, doc.y + 1, { width: CONTENT_WIDTH });
+	});
+};
+
+const credentialList = (
+	doc: Doc,
+	items: CredentialItem[],
+	lines: (item: CredentialItem) => Array<string | undefined>
+) => {
+	items.forEach((item, i) => {
+		if (i > 0) doc.moveDown(0.6);
+		credentialEntry(doc, item, lines(item));
+	});
+};
+
+const subheading = (doc: Doc, label: string) => {
+	ensureSpace(doc, 60);
+	doc
+		.font('Helvetica-Bold')
+		.fontSize(10)
+		.fillColor(ACCENT)
+		.text(label, MARGIN, doc.y, { width: CONTENT_WIDTH });
+	doc.moveDown(0.4);
+};
+
+const recognitionSections = (doc: Doc, profile: any) => {
+	const awards: CredentialItem[] = profile?.awards ?? [];
+	const publications: CredentialItem[] = profile?.publications ?? [];
+	const affiliations: CredentialItem[] = profile?.affiliations ?? [];
+
+	if (awards.length) {
+		sectionTitle(doc, 'Awards');
+		credentialList(doc, awards, (item) => [item.details]);
+	}
+	if (publications.length) {
+		sectionTitle(doc, 'Research Publications');
+		credentialList(doc, publications, (item) => [item.details, item.link]);
+	}
+	if (affiliations.length) {
+		sectionTitle(doc, 'Affiliations');
+		credentialList(doc, affiliations, (item) => [item.organization]);
+	}
+};
+
+const instructionSection = (doc: Doc, profile: any) => {
+	const groups = groupByRole(profile?.instruction);
+	if (!groups.length) return;
+
+	sectionTitle(doc, 'Instructional Experience');
+	groups.forEach((group, i) => {
+		if (i > 0) doc.moveDown(0.9);
+		subheading(doc, group.role);
+		credentialList(doc, group.items, (item) => [item.details, item.venue]);
+	});
+};
+
+const trainingsSection = (doc: Doc, profile: any) => {
+	const trainings: CredentialItem[] = profile?.trainings ?? [];
+	if (!trainings.length) return;
+
+	sectionTitle(doc, 'Seminars & Trainings');
+	credentialList(doc, trainings, (item) => [item.details, item.venue]);
+};
+
 const footer = (doc: Doc, profile: any, type: ProfileDocumentType) => {
 	const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ');
 	const label = type === 'cv' ? 'Curriculum Vitae' : 'Résumé';
@@ -404,9 +478,11 @@ const footer = (doc: Doc, profile: any, type: ProfileDocumentType) => {
 
 /**
  * Render the profile as a formal PDF document.
- * - `resume`: concise — summary, skills, experience, education.
+ * - `resume`: concise — summary, skills, experience, education, awards,
+ *   publications and affiliations.
  * - `cv`: comprehensive — adds personal details, expertise, career highlights,
- *   projects, education descriptions, and testimonials as references.
+ *   projects, education descriptions, instructional experience, seminars and
+ *   trainings, and testimonials as references.
  */
 export const generateProfileDocument = (profile: any, type: ProfileDocumentType): Promise<Buffer> =>
 	new Promise((resolve, reject) => {
@@ -441,8 +517,13 @@ export const generateProfileDocument = (profile: any, type: ProfileDocumentType)
 		if (type === 'cv') projectsSection(doc, profile);
 
 		educationSection(doc, profile, type);
+		recognitionSections(doc, profile);
 
-		if (type === 'cv') referencesSection(doc, profile);
+		if (type === 'cv') {
+			instructionSection(doc, profile);
+			trainingsSection(doc, profile);
+			referencesSection(doc, profile);
+		}
 
 		footer(doc, profile, type);
 		doc.end();

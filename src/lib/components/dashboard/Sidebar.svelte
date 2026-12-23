@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import {
+		Award,
 		Briefcase,
 		ChartBar,
 		Computer,
@@ -26,6 +27,7 @@
 		{ href: '/dashboard/skills', label: 'Skills', icon: Star },
 		{ href: '/dashboard/experiences', label: 'Experience', icon: Computer },
 		{ href: '/dashboard/portfolio', label: 'Projects', icon: Briefcase },
+		{ href: '/dashboard/credentials', label: 'Credentials', icon: Award },
 		{ href: '/dashboard/testimonials', label: 'Testimonials', icon: Quote },
 		{ href: '/dashboard/messages', label: 'Messages', icon: Envelope },
 		{ href: '/dashboard/analytics', label: 'Analytics', icon: ChartBar },
